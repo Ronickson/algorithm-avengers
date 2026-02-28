@@ -114,7 +114,16 @@ class TCPServer:
             return
         if tlv_type != TLVType.PACKET:
             return
-
+        
+        if tlv_type == TLVType.PACKET and conn.box:
+            try:
+                decrypted_packet = self._decrypt_tlv(conn, value)
+                # On remplace la valeur chiffrée par la valeur déchiffrée pour la suite
+                value = decrypted_packet
+            except Exception as e:
+                print(f"Erreur déchiffrement : {e}")
+                return
+            
         pkt = ArchipelPacket.parse(value)
         if not pkt:
             return

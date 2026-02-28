@@ -46,7 +46,7 @@ class TCPServer:
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
         conn = PeerConnection(reader=reader, writer=writer)
-        
+
         try:
             # 1. Générer clé éphémère pour ce handshake
             ephemeral_key = PrivateKey.generate()
@@ -87,6 +87,23 @@ class TCPServer:
             await writer.wait_closed()
             if conn.node_id and conn.node_id in self.connections:
                 del self.connections[conn.node_id]
+
+    def _encrypt_tlv(self, conn: PeerConnection, tlv_type: int, data: bytes) -> bytes:
+        """Chiffre les données et les encapsule dans un TLV."""
+        if not conn.box:
+            raise Exception("Tunnel non chiffré")
+        
+        # Chiffrement symétrique (AES-GCM)
+        encrypted_data = conn.box.encrypt(data)
+        return encode_tlv(tlv_type, encrypted_data)
+
+    def _decrypt_tlv(self, conn: PeerConnection, encrypted_value: bytes) -> bytes:
+        """Déchiffre les données reçues."""
+        if not conn.box:
+            raise Exception("Tunnel non chiffré")
+        
+        # Déchiffrement
+        return conn.box.decrypt(encrypted_value)
 
     async def _on_tlv(self, conn: PeerConnection, tlv_type: int, value: bytes) -> None:
         if tlv_type == TLVType.PING:

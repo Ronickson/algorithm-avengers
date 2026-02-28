@@ -107,9 +107,12 @@ class TCPServer:
 
     async def _on_tlv(self, conn: PeerConnection, tlv_type: int, value: bytes) -> None:
         if tlv_type == TLVType.PING:
-            conn.writer.write(encode_tlv(TLVType.PONG, b"pong"))
+            # Réponse chiffrée
+            encrypted_pong = self._encrypt_tlv(conn, TLVType.PONG, b"pong")
+            conn.writer.write(encrypted_pong)
             await conn.writer.drain()
             return
+        
         if tlv_type == TLVType.PONG:
             return
         if tlv_type != TLVType.PACKET:
